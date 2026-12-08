@@ -16,13 +16,16 @@
 	compatible = "sprd,ums9230-hulk", "sprd,ums9230";
 
 	/*
-	 * 4 GB variant (MemTotal 3,851,880 kB on the live device).  The vendor
-	 * DTS declares 8 GB and lets the bootloader trim it; mainline has no such
-	 * fixup, so the real size is declared here.
+	 * Read from the live device: /proc/device-tree/memory@80000000/reg is
+	 * <0x0 0x80000000 0x0 0xfffff000>, i.e. 4 GiB at 0x80000000 with the top
+	 * 4 KiB excluded.  The vendor DTS declares 8 GB and lets the bootloader
+	 * trim it; mainline has no such fixup, so the firmware-reported value is
+	 * used verbatim.  (4 GiB total - MemTotal 3,851,880 KiB leaves ~334 MB
+	 * reserved for CMA/TOS/logo/modem, which matches the reserved-memory map.)
 	 */
 	memory@80000000 {
 		device_type = "memory";
-		reg = <0x0 0x80000000 0x1 0x0>;
+		reg = <0x0 0x80000000 0x0 0xfffff000>;
 	};
 
 	chosen {
