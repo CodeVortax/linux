@@ -13,6 +13,8 @@ on:
     paths:
       - 'arch/arm64/**'
       - 'drivers/clk/sprd/**'
+      - 'drivers/regulator/**'
+      - 'drivers/pinctrl/sprd/**'
       - 'drivers/tty/serial/**'
       - 'include/dt-bindings/**'
       - '.github/workflows/**'
