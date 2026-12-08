@@ -59,10 +59,11 @@ jobs:
             -e SPRD_COMMON_CLK -e SPRD_UMS9230_CLK \
             -e SERIAL_SPRD -e SERIAL_SPRD_CONSOLE \
             -e PINCTRL_SPRD -e PINCTRL_SPRD_QOGIRL6 \
+            -e REGULATOR_SC2730 \
             -e PSTORE -e PSTORE_RAM -e PSTORE_CONSOLE -e PSTORE_PMSG
           make ARCH=arm64 LLVM=1 olddefconfig
           echo "--- relevant config ---"
-          grep -E 'CONFIG_(ARCH_SPRD|SPRD_COMMON_CLK|SPRD_UMS9230_CLK|SERIAL_SPRD|PINCTRL_SPRD|PSTORE)' .config
+          grep -E 'CONFIG_(ARCH_SPRD|SPRD_COMMON_CLK|SPRD_UMS9230_CLK|SERIAL_SPRD|PINCTRL_SPRD|PINCTRL_SPRD_QOGIRL6|REGULATOR_SPRD|REGULATOR_SC2730|PSTORE)' .config
 
       - name: Build
         # NB: do not pass the dtb path as a goal -- arch/arm64/boot/dts/Makefile
