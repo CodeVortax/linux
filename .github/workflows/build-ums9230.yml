@@ -64,10 +64,13 @@ jobs:
           grep -E 'CONFIG_(ARCH_SPRD|SPRD_COMMON_CLK|SPRD_UMS9230_CLK|SERIAL_SPRD|PSTORE)' .config
 
       - name: Build
+        # NB: do not pass the dtb path as a goal -- arch/arm64/boot/dts/Makefile
+        # uses subdir-y, so kbuild prefixes it again and the target becomes
+        # arch/arm64/boot/dts/arch/arm64/boot/dts/sprd/ums9230-hulk.dtb.
+        # `dtbs` is the only recursive-safe way to get our board built.
         run: |
           set -o pipefail
-          make -j"$(nproc)" ARCH=arm64 LLVM=1 \
-            Image arch/arm64/boot/dts/sprd/ums9230-hulk.dtb 2>&1 | tee build.log
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 Image dtbs 2>&1 | tee build.log
 
       - name: Report ums9230 warnings
         if: always()
