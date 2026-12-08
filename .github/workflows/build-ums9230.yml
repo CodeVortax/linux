@@ -1,0 +1,103 @@
+name: ums9230-hulk build
+
+# M1: does the 7.1 tree still build for arm64 with our UMS9230 additions?
+# Builds Image + the ums9230-hulk dtb only, so a run stays cheap.
+#
+# First run on a fork: GitHub may disable Actions on forks. If nothing starts,
+# enable it in Settings -> Actions -> "Allow all actions".
+
+on:
+  push:
+    branches:
+      - rmx3830/linux-7.1
+    paths:
+      - 'arch/arm64/**'
+      - 'drivers/clk/sprd/**'
+      - 'drivers/tty/serial/**'
+      - 'include/dt-bindings/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: arm64 Image + dtb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev clang lld llvm
+          # LLVM=1 needs the unversioned llvm-* names on PATH.
+          for t in llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
+            command -v "$t" >/dev/null 2>&1 || \
+              sudo ln -sf "$(command -v "${t}-18" || command -v "${t}-17")" "/usr/local/bin/$t"
+          done
+          clang --version | head -1
+          ld.lld --version
+          llvm-ar --version | head -1
+
+      - name: Configure
+        run: |
+          make ARCH=arm64 LLVM=1 defconfig
+          # Keep compile *errors* separate from unrelated warnings.
+          ./scripts/config -d WERROR
+          # Less to build, faster runs.
+          ./scripts/config -d DEBUG_INFO -e DEBUG_INFO_NONE
+          # UMS9230 pieces + the console we actually need.
+          ./scripts/config \
+            -e ARCH_SPRD \
+            -e SPRD_COMMON_CLK -e SPRD_UMS9230_CLK \
+            -e SERIAL_SPRD -e SERIAL_SPRD_CONSOLE \
+            -e PSTORE -e PSTORE_RAM -e PSTORE_CONSOLE -e PSTORE_PMSG
+          make ARCH=arm64 LLVM=1 olddefconfig
+          echo "--- relevant config ---"
+          grep -E 'CONFIG_(ARCH_SPRD|SPRD_COMMON_CLK|SPRD_UMS9230_CLK|SERIAL_SPRD|PSTORE)' .config
+
+      - name: Build
+        run: |
+          set -o pipefail
+          make -j"$(nproc)" ARCH=arm64 LLVM=1 \
+            Image arch/arm64/boot/dts/sprd/ums9230-hulk.dtb 2>&1 | tee build.log
+
+      - name: Report ums9230 warnings
+        if: always()
+        run: |
+          echo "--- warnings/errors mentioning ums9230 ---"
+          grep -nE 'ums9230' build.log | grep -iE 'warn|error' || echo "(none)"
+          echo "--- dtc warnings for sprd ---"
+          grep -nE 'dts/sprd' build.log | grep -iE 'warn|error' || echo "(none)"
+
+      - name: Verify artefacts
+        run: |
+          ls -l arch/arm64/boot/Image
+          ls -l arch/arm64/boot/dts/sprd/ums9230-hulk.dtb
+          file arch/arm64/boot/Image arch/arm64/boot/dts/sprd/ums9230-hulk.dtb
+
+      - name: Upload artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ums9230-hulk-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            arch/arm64/boot/Image
+            arch/arm64/boot/dts/sprd/ums9230-hulk.dtb
+            build.log
+
+      - name: Upload config
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: config-${{ github.sha }}
+          retention-days: 7
+          path: .config
