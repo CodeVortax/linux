@@ -153,6 +153,8 @@ struct sprd_pinctrl {
 	struct pinctrl_dev *pctl;
 	void __iomem *base;
 	struct sprd_pinctrl_soc_info *info;
+	u32 common_pin_offset;
+	u32 misc_pin_offset;
 };
 
 #define SPRD_PIN_CONFIG_CONTROL		(PIN_CONFIG_END + 1)
@@ -1013,13 +1015,13 @@ static int sprd_pinctrl_add_pins(struct sprd_pinctrl *sprd_pctl,
 			ctrl_pin++;
 		} else if (pin->type == COMMON_PIN) {
 			pin->reg = (unsigned long)sprd_pctl->base +
-				PINCTRL_REG_OFFSET + PINCTRL_REG_LEN *
-				(i - ctrl_pin);
+				sprd_pctl->common_pin_offset +
+				PINCTRL_REG_LEN * (i - ctrl_pin);
 			com_pin++;
 		} else if (pin->type == MISC_PIN) {
 			pin->reg = (unsigned long)sprd_pctl->base +
-				PINCTRL_REG_MISC_OFFSET + PINCTRL_REG_LEN *
-				(i - ctrl_pin - com_pin);
+				sprd_pctl->misc_pin_offset +
+				PINCTRL_REG_LEN * (i - ctrl_pin - com_pin);
 		}
 	}
 
@@ -1050,6 +1052,18 @@ int sprd_pinctrl_core_probe(struct platform_device *pdev,
 	sprd_pctl->base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(sprd_pctl->base))
 		return PTR_ERR(sprd_pctl->base);
+
+	/*
+	 * The common and misc register blocks are not at the same offset on
+	 * every SoC (SC9860 uses 0x20/0x4020, QOGIRL6 0x40/0x440), so let the
+	 * board describe them and keep the historical values as defaults.
+	 */
+	sprd_pctl->common_pin_offset = PINCTRL_REG_OFFSET;
+	sprd_pctl->misc_pin_offset = PINCTRL_REG_MISC_OFFSET;
+	of_property_read_u32(pdev->dev.of_node, "sprd,common-pin-offset",
+			     &sprd_pctl->common_pin_offset);
+	of_property_read_u32(pdev->dev.of_node, "sprd,misc-pin-offset",
+			     &sprd_pctl->misc_pin_offset);
 
 	pinctrl_info = devm_kzalloc(&pdev->dev,
 				    sizeof(struct sprd_pinctrl_soc_info),

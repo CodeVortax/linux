@@ -19,3 +19,12 @@ config PINCTRL_SPRD_SC9860
 	select PINCTRL_SPRD
 	help
 	  Say Y here to enable Spreadtrum SC9860 pinctrl driver
+
+config PINCTRL_SPRD_QOGIRL6
+	tristate "Spreadtrum QOGIRL6 (UMS9230) pinctrl driver"
+	depends on OF
+	depends on ARCH_SPRD || COMPILE_TEST
+	select PINCTRL_SPRD
+	help
+	  Say Y here to enable the Spreadtrum QOGIRL6 (UMS9230) pinctrl
+	  driver.  This is the pin controller used on the UMS9230 SoC.

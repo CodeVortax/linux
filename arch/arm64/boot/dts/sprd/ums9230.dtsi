@@ -440,6 +440,19 @@
 		};
 
 		/*
+		 * Pin controller: three register blocks (global ctrl, common,
+		 * misc).  The common/misc block offsets differ from SC9860, so
+		 * they are described here instead of being hardcoded in the
+		 * core driver.
+		 */
+		pin_controller: pinctrl@64710000 {
+			compatible = "sprd,qogirl6-pinctrl";
+			reg = <0x0 0x64710000 0x0 0x10000>;
+			sprd,common-pin-offset = <0x40>;
+			sprd,misc-pin-offset = <0x440>;
+		};
+
+		/*
 		 * The UARTs keep a single "source" clock, matching the mainline
 		 * ums512 binding rather than the vendor's enable/uart/source trio.
 		 * sprd_serial treats the enable and uart clocks as optional and
