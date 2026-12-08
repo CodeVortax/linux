@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Unisoc UMS9230 HULK board DTS file
+ *
+ * The Realme C51 (RMX3830) ships this board as androidboot.hardware=ums9230_hulk.
+ * Values below are taken from the stock vendor_boot DT overlay
+ * (ums9230-hulk-overlay.dts) and from the running device's /proc/device-tree.
+ */
+
+/dts-v1/;
+
+#include "ums9230.dtsi"
+
+/ {
+	model = "Unisoc UMS9230 HULK Board";
+	compatible = "sprd,ums9230-hulk", "sprd,ums9230";
+
+	/*
+	 * 4 GB variant (MemTotal 3,851,880 kB on the live device).  The vendor
+	 * DTS declares 8 GB and lets the bootloader trim it; mainline has no such
+	 * fixup, so the real size is declared here.
+	 */
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x1 0x0>;
+	};
+
+	chosen {
+		stdout-path = "serial1:921600n8";
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		/*
+		 * No UART pads on this phone, so pstore/ramoops is the only crash
+		 * channel.  Layout is the live one: 256 KB, 32 KB per dump.
+		 */
+		ramoops@fff80000 {
+			compatible = "ramoops";
+			reg = <0x0 0xfff80000 0x0 0x40000>;
+			record-size = <0x8000>;
+			console-size = <0x8000>;
+			pmsg-size = <0x8000>;
+		};
+	};
+};
+
+/* Console: ttyS1 @ 921600, as configured by the stock bootloader. */
+&uart1 {
+	status = "okay";
+};
